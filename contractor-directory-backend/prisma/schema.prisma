@@ -1,0 +1,245 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  ARCHITECT
+  PROCUREMENT
+  VIEWER
+}
+
+enum ContractorStatus {
+  ACTIVE
+  ARCHIVED
+  BLACKLISTED
+}
+
+enum ProjectStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+
+  users               User[]
+  categories          Category[]
+  contractors         Contractor[]
+  contractorEmployees ContractorEmployee[]
+  projects            Project[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id             String @id @default(cuid())
+  organizationId String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name         String
+  email        String @unique
+  passwordHash String
+  role         Role   @default(VIEWER)
+  isActive     Boolean @default(true)
+
+  notes        Note[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model Category {
+  id             String @id @default(cuid())
+  organizationId String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+  parentId    String?
+
+  parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryTree")
+
+  contractors Contractor[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model Contractor {
+  id             String @id @default(cuid())
+  organizationId String
+  categoryId     String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  category     Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  name        String
+  legalName   String?
+  type        String?
+  status      ContractorStatus @default(ACTIVE)
+
+  city        String?
+  country     String?
+  address     String?
+  inn         String?
+  generalDirector String?
+  sroStatus   String?
+
+  website     String?
+  email       String?
+  phone       String?
+
+  avatarUrl   String?
+
+  description String?
+
+  foundedYear Int?
+  teamSizeMin Int?
+  teamSizeMax Int?
+
+  projectScaleMin Float?
+  projectScaleMax Float?
+  currency        String? @default("RUB")
+
+  verified Boolean  @default(false)
+  tags     String[] @default([])
+
+  projects ContractorProject[]
+  notes    Note[]
+  employees ContractorEmployee[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([categoryId])
+  @@index([status])
+}
+
+model ContractorEmployee {
+  id             String @id @default(cuid())
+  organizationId String
+  contractorId   String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contractor   Contractor   @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+
+  lastName  String
+  firstName String
+  position  String?
+  email     String?
+  phone     String?
+  extension String?
+  mobile    String?
+  comment   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([contractorId])
+}
+
+model Project {
+  id             String @id @default(cuid())
+  organizationId String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name        String
+  code        String?
+  description String?
+
+  city        String?
+  country     String?
+  address     String?
+
+  status      ProjectStatus @default(PLANNED)
+
+  areaSqm     Float?
+  budget      Float?
+  currency    String? @default("RUB")
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  contractors ContractorProject[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+model ContractorProject {
+  id           String @id @default(cuid())
+  contractorId String
+  projectId    String
+
+  contractor Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  role        String?
+  scope       String?
+  status      String?
+  sections    String[] @default([])
+
+  budget      Float?
+  currency    String? @default("RUB")
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  qualityScore       Int?
+  deadlineScore      Int?
+  communicationScore Int?
+  priceScore         Int?
+
+  comment String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([contractorId])
+  @@index([projectId])
+}
+
+model Note {
+  id             String @id @default(cuid())
+  organizationId String
+  contractorId   String
+  authorId       String?
+
+  contractor Contractor @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  author     User?      @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  text     String
+  rating   Int?
+  isPinned Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([contractorId])
+}

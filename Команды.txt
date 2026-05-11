@@ -1,0 +1,6 @@
+cd "Z:\Bots\DataConstructors\contractor-directory"
+npm.cmd run dev -- --host 0.0.0.0
+
+
+cd "Z:\Bots\DataConstructors\contractor-directory-backend"
+npm.cmd run dev

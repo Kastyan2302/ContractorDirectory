@@ -1,0 +1,192 @@
+ДЕПЛОЙ ПРОЕКТА: RAILWAY + VERCEL
+
+Рекомендуемая схема:
+- Backend + PostgreSQL: Railway.
+- Frontend: Vercel.
+
+
+1. ПОДГОТОВКА РЕПОЗИТОРИЯ
+
+Проект лучше загрузить в GitHub.
+
+В репозитории должны быть обе папки:
+- contractor-directory
+- contractor-directory-backend
+
+Важно:
+- contractor-directory-backend/.env не выкладывать публично.
+- contractor-directory-backend/.env.example можно выкладывать.
+- contractor-directory/.env.production.example можно выкладывать.
+
+
+2. BACKEND И POSTGRESQL НА RAILWAY
+
+2.1. Создать проект Railway
+
+1. Открыть Railway.
+2. New Project.
+3. Add PostgreSQL.
+4. Add Service from GitHub repository.
+5. Для backend-сервиса выбрать папку:
+   contractor-directory-backend
+
+
+2.2. Переменные окружения backend на Railway
+
+В backend-сервисе добавить переменные:
+
+DATABASE_URL
+- Взять из Railway PostgreSQL.
+- Railway обычно дает эту переменную автоматически, если сервис связан с PostgreSQL.
+
+AUTH_TOKEN_SECRET
+- Любая длинная случайная строка.
+- Пример: 6f64d2c4a55c4d5789e77a0f2f0d9b7e-secret-change-me
+
+FRONTEND_URL
+- Сначала можно оставить пустым.
+- После деплоя frontend на Vercel сюда нужно вставить frontend URL:
+  https://your-project.vercel.app
+
+ERROR_LOG_FILE
+- Необязательно.
+- Если не задавать, backend будет писать ошибки в logs/errors.log.
+
+
+2.3. Команды Railway для backend
+
+Build command:
+  npm install
+
+Start command:
+  npm run migrate:deploy && npm start
+
+Что это делает:
+- npm install установит зависимости.
+- postinstall автоматически выполнит prisma generate.
+- npm run migrate:deploy применит Prisma migrations к PostgreSQL.
+- npm start запустит Express API.
+
+
+2.4. Проверка backend
+
+После деплоя Railway даст публичный URL backend, например:
+  https://contractor-directory-backend-production.up.railway.app
+
+Проверить в браузере:
+  https://...railway.app/health
+
+Если все хорошо, должен вернуться JSON со status: ok.
+
+
+3. FRONTEND НА VERCEL
+
+3.1. Создать проект Vercel
+
+1. Открыть Vercel.
+2. Add New Project.
+3. Выбрать тот же GitHub repository.
+4. В настройках проекта указать Root Directory:
+   contractor-directory
+
+
+3.2. Настройки сборки frontend
+
+Framework preset:
+  Vite
+
+Build command:
+  npm run build
+
+Output directory:
+  dist
+
+
+3.3. Переменные окружения frontend на Vercel
+
+Добавить переменную:
+
+VITE_API_URL
+
+Значение:
+  https://your-railway-backend-url.up.railway.app/api
+
+Пример:
+  https://contractor-directory-backend-production.up.railway.app/api
+
+Важно:
+- В конце должен быть /api.
+- После изменения env-переменных на Vercel нужно сделать Redeploy.
+
+
+4. ОБНОВИТЬ CORS НА BACKEND
+
+После того как Vercel даст frontend URL, например:
+  https://contractor-directory.vercel.app
+
+Нужно вернуться в Railway backend service и поставить:
+
+FRONTEND_URL
+  https://contractor-directory.vercel.app
+
+После этого Railway должен перезапустить backend.
+
+
+5. ФИНАЛЬНАЯ ПРОВЕРКА
+
+Открыть frontend URL от Vercel:
+  https://contractor-directory.vercel.app
+
+Проверить:
+- грузится список подрядчиков;
+- открывается карточка компании;
+- работает вход/регистрация;
+- можно добавить заметку;
+- можно загрузить логотип;
+- нет ошибок CORS в консоли браузера.
+
+
+6. ЕСЛИ НУЖНО ЗАЛИТЬ ДАННЫЕ ИЗ BACKUP.DUMP
+
+Есть два пути:
+
+Вариант A: через локальный psql/pg_restore
+- Получить DATABASE_URL Railway PostgreSQL.
+- Выполнить pg_restore в Railway PostgreSQL.
+
+Вариант B: через seed
+- Если достаточно демо-данных из prisma/seed.js:
+  npm run seed
+
+Для настоящего переноса текущей базы лучше использовать pg_restore.
+
+
+7. ЧАСТЫЕ ПРОБЛЕМЫ
+
+Проблема:
+Frontend открылся, но данные не грузятся.
+
+Что проверить:
+- VITE_API_URL на Vercel.
+- FRONTEND_URL на Railway.
+- Открывается ли backend /health.
+- Нет ли CORS ошибки в консоли браузера.
+
+
+Проблема:
+Backend упал на старте.
+
+Что проверить:
+- DATABASE_URL задан.
+- PostgreSQL сервис создан.
+- Prisma migrations применились.
+- В логах Railway нет ошибки подключения к базе.
+
+
+Проблема:
+После изменения env ничего не поменялось.
+
+Что сделать:
+- На Vercel нажать Redeploy.
+- На Railway перезапустить backend service.
+

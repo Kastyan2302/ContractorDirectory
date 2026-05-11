@@ -1,0 +1,192 @@
+АРХИТЕКТУРА ПРОЕКТА
+
+КРАТКО О СТЕКЕ
+
+Frontend:
+- React 19.
+- Vite 8.
+- Обычный CSS без отдельного UI-фреймворка.
+- Основная логика интерфейса живет во frontend-проекте contractor-directory.
+
+Backend:
+- Node.js.
+- Express.
+- Prisma ORM.
+- Backend-проект находится в contractor-directory-backend.
+- API запускается на http://127.0.0.1:4000.
+
+База данных:
+- PostgreSQL.
+- Подключение задается в contractor-directory-backend/.env через DATABASE_URL.
+- Схема базы описана в contractor-directory-backend/prisma/schema.prisma.
+- Есть backup.dump в корне проекта.
+
+Как frontend и backend общаются:
+- Frontend делает запросы на относительные адреса вида /api/contractors.
+- Vite в режиме разработки проксирует /api на backend: http://127.0.0.1:4000.
+- Это настроено в contractor-directory/vite.config.js.
+
+
+ОБЩАЯ СТРУКТУРА
+
+Корень проекта:
+- contractor-directory/ - frontend-приложение.
+- contractor-directory-backend/ - backend API.
+- backup.dump - дамп базы данных.
+
+
+FRONTEND: contractor-directory/
+
+Главные файлы:
+- src/main.jsx
+  Точка входа frontend-приложения. Подключает React и рендерит App на страницу.
+
+- src/App.jsx
+  Главный координатор приложения. Здесь хранится основное состояние экрана: выбранная компания, выбранный проект, фильтры, поиск, авторизация, открытые модальные окна, формы редактирования.
+
+- src/index.css
+  Главный CSS-файл. Здесь стили почти всего интерфейса.
+
+- src/App.css
+  Дополнительный CSS-файл, оставшийся от шаблона/старой структуры.
+
+- vite.config.js
+  Настройки Vite. Здесь закреплен dev-сервер frontend на 127.0.0.1:5173 и настроен proxy /api на backend.
+
+
+API-слой frontend:
+- src/services/api/index.js
+  Все HTTP-запросы frontend к backend. Здесь функции для авторизации, подрядчиков, проектов, заметок, сотрудников и логотипов.
+
+- src/api.js
+  Файл-переэкспорт для совместимости. Нужен, чтобы старые импорты из ./api не ломались.
+
+
+Общие компоненты:
+- src/components/icons.jsx
+  SVG-иконки, которые используются в разных местах интерфейса.
+
+- src/components/LoadingCircuit.jsx
+  Экран загрузки.
+
+
+Авторизация:
+- src/features/auth/AuthDialog.jsx
+  Окно входа, регистрации и профиля пользователя.
+
+
+Подрядчики / компании:
+- src/features/contractors/model.js
+  Константы и чистые функции по подрядчикам: категории, разделы проектов, пустые формы, нормализация данных с API, поиск, Excel-экспорт, вспомогательные функции.
+
+- src/features/contractors/ContractorEditor.jsx
+  Модальное окно создания и редактирования подрядчика.
+
+- src/features/contractors/ContractorViews.jsx
+  Крупные UI-блоки по подрядчикам: профиль компании, сотрудники, заметки, отзывы, карточки, проектная доска, шаринг.
+
+- src/features/contractors/AvatarCropDialog.jsx
+  Окно настройки логотипа компании. Позволяет вписать прямоугольный логотип целиком или обрезать вручную перед сохранением.
+
+
+Проекты:
+- src/features/projects/
+  Папка зарезервирована под будущую отдельную логику проектов. Сейчас там только placeholder.
+
+
+Страницы:
+- src/pages/DashboardHome.jsx
+  Главный экран с карточками проектов, категорий, разделов и кнопкой добавления компании.
+
+- src/pages/NavigationIndex.jsx
+  Экран списка всех проектов, категорий или разделов.
+
+- src/pages/UtilityView.jsx
+  Экран настроек/поддержки.
+
+
+Assets:
+- src/assets/logo.png
+  Логотип приложения.
+
+- src/assets/pulse.png
+  Иконка/изображение pulse, используется в интерфейсе.
+
+- src/assets/hero.png
+  Дополнительное изображение для интерфейса.
+
+
+Пустые/зарезервированные папки:
+- src/hooks/
+  Место для переиспользуемых React-хуков.
+
+- src/utils/
+  Место для общих утилит, которые не относятся конкретно к подрядчикам, проектам или авторизации.
+
+
+BACKEND: contractor-directory-backend/
+
+Главные файлы:
+- src/index.js
+  Основной файл Express-сервера. Здесь middleware, auth helper-функции, маршруты API, обработка ошибок и запуск сервера.
+
+- src/prisma.js
+  Создает и экспортирует Prisma Client.
+
+- prisma/schema.prisma
+  Схема базы данных: модели, связи, поля.
+
+- prisma/seed.js
+  Скрипт наполнения базы начальными/демо-данными.
+
+- .env
+  Переменные окружения backend. Важные значения: PORT и DATABASE_URL.
+
+
+Backend-сервисы:
+- src/services/errorLogger.js
+  Сервис логирования ошибок. Пишет ошибки backend в logs/errors.log в формате JSON lines.
+
+
+Логи:
+- logs/errors.log
+  Файл ошибок backend. Создается автоматически при первой ошибке.
+
+- dev-server.out.log / dev-server.err.log
+  Старые локальные dev-логи.
+
+
+ГДЕ ЧТО ИСКАТЬ ПРОГРАММИСТУ
+
+- Изменить общий экран, состояние приложения, переходы, фильтры:
+  contractor-directory/src/App.jsx
+
+- Изменить профиль компании:
+  contractor-directory/src/features/contractors/ContractorViews.jsx
+
+- Изменить загрузку/настройку логотипа компании:
+  contractor-directory/src/features/contractors/AvatarCropDialog.jsx
+  contractor-directory/src/App.jsx
+  contractor-directory/src/index.css
+
+- Изменить форму создания/редактирования подрядчика:
+  contractor-directory/src/features/contractors/ContractorEditor.jsx
+
+- Изменить поиск, категории, нормализацию данных, Excel-экспорт:
+  contractor-directory/src/features/contractors/model.js
+
+- Изменить окно входа/регистрации:
+  contractor-directory/src/features/auth/AuthDialog.jsx
+
+- Изменить frontend-запросы к API:
+  contractor-directory/src/services/api/index.js
+
+- Изменить backend-роуты и бизнес-логику API:
+  contractor-directory-backend/src/index.js
+
+- Изменить структуру базы данных:
+  contractor-directory-backend/prisma/schema.prisma
+
+- Изменить логирование ошибок backend:
+  contractor-directory-backend/src/services/errorLogger.js
+
