@@ -659,6 +659,24 @@ export function createEmployeeForm(employee) {
   return employee ? { ...emptyEmployeeForm, ...employee } : emptyEmployeeForm;
 }
 
+export function getProjectSortValue(project) {
+  const primaryText = [project?.code, project?.name].filter(Boolean).join(" ");
+  const fallbackText = project?.id || "";
+  const matches = primaryText.match(/\d+/g) || fallbackText.match(/\d+/g);
+
+  if (!matches) {
+    return 0;
+  }
+
+  return Math.max(...matches.map((value) => Number.parseInt(value, 10)));
+}
+
+export function sortProjectsByNumberDesc(projects) {
+  return [...projects].sort(
+    (left, right) => getProjectSortValue(right) - getProjectSortValue(left)
+  );
+}
+
 export function getProjectContractors(project, contractors) {
   if (!project) return [];
 

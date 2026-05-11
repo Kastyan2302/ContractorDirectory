@@ -214,6 +214,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setIsFilterOpen(false);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeView, activeSubcategory, activeSection, selectedId, selectedProjectId, projectDetailId]);
+
+  useEffect(() => {
     localStorage.setItem(
       "contractor-directory-hidden-sections",
       JSON.stringify(hiddenSections)
@@ -284,6 +292,44 @@ export default function App() {
 
   useEffect(() => {
     function openHashCompany() {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const view = params.get("view");
+
+      if (view) {
+        const section = params.get("section") || "";
+        const category = params.get("category") || "";
+        const companyId = params.get("company");
+        const projectId = params.get("project");
+        const detailId = params.get("detail");
+        const tab = params.get("tab") || "overview";
+        const contractor = companyId
+          ? contractors.find((item) => item.id === companyId)
+          : null;
+
+        setActiveView(view);
+        setActiveSubcategory(category || contractor?.subcategory || "");
+        setActiveSection(section);
+        setProjectDetailId(detailId);
+        setActiveTab(tab);
+
+        if (projectId) {
+          setSelectedProjectId(projectId);
+        }
+
+        if (contractor) {
+          setSelectedId(contractor.id);
+        } else if (detailId) {
+          setSelectedId(detailId);
+        } else if (view === "section" && section) {
+          const first = contractors.find((item) => hasContractorSection(item, section));
+          if (first) {
+            setSelectedId(first.id);
+          }
+        }
+
+        return;
+      }
+
       if (window.location.hash === "#favorites") {
         setActiveView("favorites");
         setActiveSubcategory("");
@@ -1103,24 +1149,31 @@ export default function App() {
         : await createContractor(payload);
 
       const normalizedContractor = normalizeContractorFromApi(response.contractor);
+      const previousContractor = contractors.find(
+        (contractor) => contractor.id === normalizedContractor.id
+      );
+      const nextContractor =
+        previousContractor?.avatarUrl && !normalizedContractor.avatarUrl
+          ? { ...normalizedContractor, avatarUrl: previousContractor.avatarUrl }
+          : normalizedContractor;
 
       setContractors((prev) => {
         if (editingContractorId) {
           return prev.map((contractor) =>
-            contractor.id === normalizedContractor.id ? normalizedContractor : contractor
+            contractor.id === nextContractor.id ? nextContractor : contractor
           );
         }
 
-        return [normalizedContractor, ...prev];
+        return [nextContractor, ...prev];
       });
 
-      setSelectedId(normalizedContractor.id);
-      setActiveSubcategory(normalizedContractor.subcategory);
-      setActiveView("dashboard");
+      setSelectedId(nextContractor.id);
+      setActiveSubcategory(nextContractor.subcategory);
+      setActiveView("company");
       setCollapsedCategories(false);
       setExpandedCategories((prev) => ({
         ...prev,
-        [normalizedContractor.category]: true,
+        [nextContractor.category]: true,
         "Новые категории": true
       }));
       setIsEditorOpen(false);
@@ -1626,7 +1679,10 @@ export default function App() {
               <span>⌕</span>
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setIsSearchFocused(true);
+                }}
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => {
                   window.setTimeout(() => setIsSearchFocused(false), 140);
@@ -1876,6 +1932,7 @@ export default function App() {
                   onDownloadDocument={downloadDocument}
                   onEdit={() => openEditContractor(projectDetailContractor)}
                   onDelete={removeSelectedContractor}
+                  onSectionClick={selectSection}
                 />
               </div>
             )}
@@ -1992,6 +2049,7 @@ export default function App() {
               onDownloadDocument={downloadDocument}
               onEdit={() => openEditContractor(selectedContractor)}
               onDelete={removeSelectedContractor}
+              onSectionClick={selectSection}
             />
               </>
             )}

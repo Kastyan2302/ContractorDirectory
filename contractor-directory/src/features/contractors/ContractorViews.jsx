@@ -11,9 +11,14 @@ import {
   getStatusLabel,
   getWebsiteUrl,
   hasContractorSection,
-  projectSections
+  projectSections,
+  sortProjectsByNumberDesc
 } from "./model";
 import { BookmarkIcon, GlobeIcon, LocationIcon, PaperPlaneIcon, SidebarIcon, TeamIcon } from "../../components/icons";
+
+function getProjectSections(project) {
+  return [...new Set((project.sections?.length ? project.sections : [project.section]).filter(Boolean))];
+}
 
 export function EmployeeEditor({
   employeeForm,
@@ -176,7 +181,7 @@ export function CompanyMiniGrid({ contractors, favoriteIds, onOpen, onFavorite }
           <article className="company-mini-card" key={contractor.id}>
             <button className="company-mini-main" onClick={() => onOpen(contractor)}>
               <div
-                className="chip-logo"
+                className={contractor.avatarUrl ? "chip-logo has-image" : "chip-logo"}
                 style={
                   contractor.avatarUrl
                     ? { backgroundImage: `url(${contractor.avatarUrl})` }
@@ -463,7 +468,7 @@ export function CompanyProfile({
     <section className="profile-card">
       <div className="company-logo-wrap">
         <div
-          className="company-logo"
+          className={contractor.avatarUrl ? "company-logo has-image" : "company-logo"}
           style={
             contractor.avatarUrl
               ? { backgroundImage: `url(${contractor.avatarUrl})` }
@@ -776,7 +781,8 @@ export function ContractorTabContent({
   onEditEmployee,
   onDeleteEmployee,
   onDownloadDocument,
-  onEdit
+  onEdit,
+  onSectionClick
 }) {
   if (activeTab === "projects") {
     return (
@@ -950,15 +956,23 @@ export function ContractorTabContent({
       <article className="panel">
         <h3>Последние проекты</h3>
         <div className="timeline">
-          {contractor.projects.slice(0, 4).map((project) => (
-            <div className="timeline-item" key={`${project.id}-${project.name}`}>
-              <div className="year">{project.year}</div>
+          {sortProjectsByNumberDesc(contractor.projects).slice(0, 4).map((project) => (
+            <div className="timeline-item latest-project-item" key={`${project.id}-${project.name}`}>
               <div className="dot" />
               <div>
                 <strong>{project.code} · {project.name}</strong>
-                <p>
-                  {project.section} · {project.role}
-                </p>
+                <div className="timeline-sections">
+                  {getProjectSections(project).map((section) => (
+                    <button
+                      type="button"
+                      key={section}
+                      onClick={() => onSectionClick?.(section)}
+                    >
+                      {section}
+                    </button>
+                  ))}
+                  <span>{project.role}</span>
+                </div>
               </div>
             </div>
           ))}
