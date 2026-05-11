@@ -133,9 +133,56 @@ export default function App() {
   const [avatarCrop, setAvatarCrop] = useState(null);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState("");
+  const [farewellDialogOpen, setFarewellDialogOpen] = useState(false);
   const projectDetailRef = useRef(null);
+  const applyingHistoryRef = useRef(false);
+  const lastHistoryKeyRef = useRef("");
 
   const canEdit = canEditUser(currentUser);
+
+  function getNavigationState() {
+    return {
+      contractorDirectory: true,
+      activeView,
+      selectedId,
+      selectedProjectId,
+      activeSubcategory,
+      activeSection,
+      projectDetailId,
+      activeTab
+    };
+  }
+
+  function getNavigationUrl(state) {
+    const params = new URLSearchParams();
+    params.set("view", state.activeView || "dashboard");
+
+    if (state.activeView === "company" && state.selectedId) params.set("company", state.selectedId);
+    if (state.activeView === "project" && state.selectedProjectId) params.set("project", state.selectedProjectId);
+    if (state.activeSubcategory) params.set("category", state.activeSubcategory);
+    if (state.activeSection) params.set("section", state.activeSection);
+    if (state.projectDetailId) params.set("detail", state.projectDetailId);
+    if (state.activeTab && state.activeTab !== "overview") params.set("tab", state.activeTab);
+
+    return `${window.location.pathname}#${params.toString()}`;
+  }
+
+  function applyNavigationState(state) {
+    if (!state?.contractorDirectory) return;
+
+    applyingHistoryRef.current = true;
+    setActiveView(state.activeView || "dashboard");
+    setSelectedId(state.selectedId || null);
+    setSelectedProjectId(state.selectedProjectId || projectCatalog[0]?.id || "fallback-mp-1562");
+    setActiveSubcategory(state.activeSubcategory || "");
+    setActiveSection(state.activeSection || "");
+    setProjectDetailId(state.projectDetailId || null);
+    setActiveTab(state.activeTab || "overview");
+
+    window.setTimeout(() => {
+      applyingHistoryRef.current = false;
+    }, 0);
+  }
 
   useEffect(() => {
     localStorage.setItem("contractor-directory-theme", theme);
@@ -271,6 +318,23 @@ export default function App() {
     window.addEventListener("hashchange", openHashCompany);
     return () => window.removeEventListener("hashchange", openHashCompany);
   }, [contractors]);
+
+  useEffect(() => {
+    function restoreFromHistory(event) {
+      applyNavigationState(event.state);
+    }
+
+    if (!window.history.state?.contractorDirectory) {
+      const state = getNavigationState();
+      window.history.replaceState(state, "", getNavigationUrl(state));
+      lastHistoryKeyRef.current = JSON.stringify(state);
+    }
+
+    window.addEventListener("popstate", restoreFromHistory);
+    return () => window.removeEventListener("popstate", restoreFromHistory);
+    // The history bootstrap should run once and use the initial route state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const projectCatalog = useMemo(() => {
     return requiredProjects.map((requiredProject) => {
@@ -426,6 +490,29 @@ export default function App() {
     !activeSubcategory &&
     !search.trim() &&
     !hasActiveFilters;
+
+  useEffect(() => {
+    if (loading || applyingHistoryRef.current) return;
+
+    const state = getNavigationState();
+    const key = JSON.stringify(state);
+
+    if (key === lastHistoryKeyRef.current) return;
+
+    window.history.pushState(state, "", getNavigationUrl(state));
+    lastHistoryKeyRef.current = key;
+    // Navigation URLs are derived from this state list; helper identities are ignored intentionally.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activeSection,
+    activeSubcategory,
+    activeTab,
+    activeView,
+    loading,
+    projectDetailId,
+    selectedId,
+    selectedProjectId
+  ]);
 
   const searchBaseContractors = useMemo(
     () =>
@@ -733,6 +820,16 @@ export default function App() {
     setActiveTab("overview");
   }
 
+  function searchByTag(tag) {
+    setSearch(tag);
+    setIsSearchFocused(false);
+    setActiveView("dashboard");
+    setActiveSubcategory("");
+    setActiveSection("");
+    setProjectDetailId(null);
+    setActiveTab("overview");
+  }
+
   function selectProjectContractor(contractorId) {
     setSelectedId(contractorId);
     setProjectDetailId(contractorId);
@@ -938,10 +1035,16 @@ export default function App() {
   function openCreateContractor() {
     if (!requireEditAccess()) return;
 
+    const projectIds =
+      activeView === "project" && selectedProject?.id
+        ? [selectedProject.id]
+        : [];
+
     setEditingContractorId(null);
     setContractorForm({
       ...emptyContractorForm,
-      subcategory: activeSubcategory || defaultSubcategory
+      subcategory: activeSubcategory || defaultSubcategory,
+      projectIds
     });
     setFormError("");
     setIsEditorOpen(true);
@@ -1034,6 +1137,8 @@ export default function App() {
     if (!selectedContractor) return;
     if (!requireEditAccess()) return;
 
+    const deletedContractorId = selectedContractor.id;
+
     const confirmed = window.confirm(
       `Удалить подрядчика "${selectedContractor.name}" из активной базы?`
     );
@@ -1041,18 +1146,23 @@ export default function App() {
     if (!confirmed) return;
 
     try {
-      await deleteContractor(selectedContractor.id);
+      await deleteContractor(deletedContractorId);
 
       const nextContractors = contractors.filter(
-        (contractor) => contractor.id !== selectedContractor.id
+        (contractor) => contractor.id !== deletedContractorId
       );
       const nextSelected = nextContractors[0];
 
       setContractors(nextContractors);
       setSelectedId(nextSelected?.id || null);
       setActiveSubcategory(nextSelected?.subcategory || defaultSubcategory);
+      setActiveView("dashboard");
+      setProjectDetailId(null);
+      setIsEditorOpen(false);
+      setEditingContractorId(null);
+      setFarewellDialogOpen(true);
       setFavoriteIds((prev) =>
-        prev.filter((favoriteId) => favoriteId !== selectedContractor.id)
+        prev.filter((favoriteId) => favoriteId !== deletedContractorId)
       );
     } catch (deleteError) {
       console.error(deleteError);
@@ -1736,6 +1846,7 @@ export default function App() {
                   onFavorite={toggleFavorite}
                   onEdit={openEditContractor}
                   onRate={rateContractor}
+                  onTagClick={searchByTag}
                 />
 
                 <section className="tabs">
@@ -1851,6 +1962,7 @@ export default function App() {
               onFavorite={toggleFavorite}
               onEdit={openEditContractor}
               onRate={rateContractor}
+              onTagClick={searchByTag}
             />
 
             <section className="tabs">
@@ -1935,6 +2047,20 @@ export default function App() {
           }}
           onConfirm={saveCompanyAvatar}
         />
+      )}
+      {farewellDialogOpen && (
+        <div className="modal-backdrop farewell-backdrop" role="presentation">
+          <div className="farewell-dialog" role="dialog" aria-modal="true">
+            <h2>С КОМПАНИЕЙ ПОПРАЩАЛИСЬ</h2>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setFarewellDialogOpen(false)}
+            >
+              Ок
+            </button>
+          </div>
+        </div>
       )}
       {isAuthOpen && (
         <AuthDialog

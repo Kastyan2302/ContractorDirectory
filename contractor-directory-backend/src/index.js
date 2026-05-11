@@ -464,7 +464,7 @@ async function resolveCategoryId(organizationId, body) {
 async function buildContractorData(body, organizationId) {
   const categoryId = await resolveCategoryId(organizationId, body);
 
-  return {
+  const data = {
     categoryId,
     name: cleanString(body.name),
     legalName: cleanString(body.legalName),
@@ -479,7 +479,6 @@ async function buildContractorData(body, organizationId) {
     website: cleanString(body.website),
     email: cleanString(body.email),
     phone: cleanString(body.phone),
-    avatarUrl: cleanString(body.avatarUrl),
     description: cleanString(body.description),
     foundedYear: cleanInt(body.foundedYear),
     teamSizeMin: cleanInt(body.teamSizeMin),
@@ -490,6 +489,12 @@ async function buildContractorData(body, organizationId) {
     verified: Boolean(body.verified),
     tags: cleanTags(body.tags)
   };
+
+  if (Object.prototype.hasOwnProperty.call(body, "avatarUrl")) {
+    data.avatarUrl = cleanString(body.avatarUrl);
+  }
+
+  return data;
 }
 
 app.use(helmet());

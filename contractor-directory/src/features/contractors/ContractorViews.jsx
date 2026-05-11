@@ -407,7 +407,8 @@ export function CompanyProfile({
   onAvatarChange,
   onFavorite,
   onEdit,
-  onRate
+  onRate,
+  onTagClick
 }) {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const shareRef = useRef(null);
@@ -512,7 +513,9 @@ export function CompanyProfile({
 
         <div className="tags">
           {contractor.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
+            <button type="button" key={tag} onClick={() => onTagClick?.(tag)}>
+              {tag}
+            </button>
           ))}
         </div>
       </div>

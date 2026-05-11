@@ -1740,29 +1740,38 @@ button {
   margin-top: 16px;
 }
 
-.tags span {
+.tags button {
+  border: 1px solid #bfdbfe;
   background: #eff6ff;
   color: #2563eb;
-  border: 1px solid #bfdbfe;
   padding: 6px 9px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.tags span:nth-child(2n) {
+.tags button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 18px rgba(37, 99, 235, 0.14);
+}
+
+.tags button:nth-child(2n) {
   background: #ecfdf5;
   color: #16a34a;
   border-color: #bbf7d0;
 }
 
-.tags span:nth-child(3n) {
+.tags button:nth-child(3n) {
   background: #faf5ff;
   color: #9333ea;
   border-color: #e9d5ff;
 }
 
-.tags span:nth-child(4n) {
+.tags button:nth-child(4n) {
   background: #fff7ed;
   color: #f97316;
   border-color: #fed7aa;
@@ -2836,6 +2845,109 @@ button {
   font-weight: 650;
 }
 
+.project-picker {
+  position: relative;
+}
+
+.project-picker-toggle {
+  width: 100%;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 14px;
+  background: #f8fafc;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.project-picker-toggle strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-picker-toggle > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-picker-toggle.open {
+  border-color: rgba(37, 99, 235, 0.38);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.project-picker-menu {
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px;
+}
+
+.project-picker-menu input {
+  width: 100%;
+}
+
+.project-picker-list {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.project-picker-list label {
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 10px;
+}
+
+.project-picker-list .label {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 34px 90px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-picker-list .label span {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.farewell-backdrop {
+  z-index: 90;
+}
+
+.farewell-dialog {
+  width: min(430px, calc(100vw - 32px));
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 28px 72px rgba(15, 23, 42, 0.24);
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 30px;
+  text-align: center;
+}
+
+.farewell-dialog h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 23px;
+  letter-spacing: 0;
+}
+
 /* Project workspace */
 
 .side-nav button,
@@ -3481,7 +3593,9 @@ button {
 .theme-dark .filter-button,
 .theme-dark .filter-check-group,
 .theme-dark .filter-check-group label,
-.theme-dark .review-dialog {
+.theme-dark .review-dialog,
+.theme-dark .farewell-dialog,
+.theme-dark .project-picker-menu {
   background: rgba(17, 24, 39, 0.9);
   border-color: rgba(71, 85, 105, 0.72);
 }
@@ -3513,6 +3627,8 @@ button {
 .theme-dark .employee-contacts span,
 .theme-dark .checkbox-grid label,
 .theme-dark .section-checkbox-grid label,
+.theme-dark .project-picker-list label,
+.theme-dark .project-picker-toggle,
 .theme-dark .filter-checkbox .label,
 .theme-dark .document-card button,
 .theme-dark .panel-actions button:not(.delete-icon-button) {

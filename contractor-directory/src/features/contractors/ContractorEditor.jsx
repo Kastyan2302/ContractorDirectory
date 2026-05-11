@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { projectSections } from "./model";
 import { CheckboxMark, DeleteIconButton } from "../../components/icons";
 
@@ -13,6 +14,26 @@ export default function ContractorEditor({
   onDelete,
   onSubmit
 }) {
+  const [isProjectPickerOpen, setIsProjectPickerOpen] = useState(false);
+  const [projectQuery, setProjectQuery] = useState("");
+  const selectedProjects = useMemo(
+    () => projects.filter((project) => contractorForm.projectIds.includes(project.id)),
+    [contractorForm.projectIds, projects]
+  );
+  const filteredProjects = useMemo(() => {
+    const query = projectQuery.trim().toLowerCase();
+
+    if (!query) return projects;
+
+    return projects.filter((project) =>
+      `${project.code} ${project.name} ${project.city || ""}`.toLowerCase().includes(query)
+    );
+  }, [projectQuery, projects]);
+  const projectSummary =
+    selectedProjects.length > 0
+      ? selectedProjects.map((project) => project.code).join(", ")
+      : "Выберите проекты";
+
   return (
     <div className="modal-backdrop" role="presentation">
       <form className="contractor-editor" onSubmit={onSubmit}>
@@ -160,31 +181,52 @@ export default function ContractorEditor({
           />
         </label>
 
-        <div className="form-wide checkbox-group">
-          <span>Добавить проект</span>
-          <div className="checkbox-grid">
-            {projects.map((project) => (
-              <label className="checkbox-wrapper" key={project.id}>
-                <input
-                  type="checkbox"
-                  className="check"
-                  checked={contractorForm.projectIds.includes(project.id)}
-                  onChange={(event) => {
-                    const nextProjectIds = event.target.checked
-                      ? [...contractorForm.projectIds, project.id]
-                      : contractorForm.projectIds.filter((id) => id !== project.id);
+        <div className="form-wide checkbox-group project-picker">
+          <span>Проекты</span>
+          <button
+            type="button"
+            className={isProjectPickerOpen ? "project-picker-toggle open" : "project-picker-toggle"}
+            onClick={() => setIsProjectPickerOpen((prev) => !prev)}
+          >
+            <strong>{projectSummary}</strong>
+            <span>{selectedProjects.length || "Не выбраны"}</span>
+          </button>
 
-                    onChange("projectIds", nextProjectIds);
-                  }}
-                />
-                <span className="label">
-                  <CheckboxMark />
-                  <strong>{project.code}</strong>
-                  <span>{project.name}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          {isProjectPickerOpen && (
+            <div className="project-picker-menu">
+              <input
+                value={projectQuery}
+                onChange={(event) => setProjectQuery(event.target.value)}
+                placeholder="Найти проект по номеру или названию"
+              />
+              <div className="project-picker-list">
+                {filteredProjects.map((project) => (
+                  <label className="checkbox-wrapper" key={project.id}>
+                    <input
+                      type="checkbox"
+                      className="check"
+                      checked={contractorForm.projectIds.includes(project.id)}
+                      onChange={(event) => {
+                        const nextProjectIds = event.target.checked
+                          ? [...contractorForm.projectIds, project.id]
+                          : contractorForm.projectIds.filter((id) => id !== project.id);
+
+                        onChange("projectIds", nextProjectIds);
+                      }}
+                    />
+                    <span className="label">
+                      <CheckboxMark />
+                      <strong>{project.code}</strong>
+                      <span>{project.name}</span>
+                    </span>
+                  </label>
+                ))}
+                {filteredProjects.length === 0 && (
+                  <div className="empty-inline">Проекты не найдены</div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="form-wide checkbox-group">
